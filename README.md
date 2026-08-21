@@ -188,11 +188,16 @@ Full RTL is under [`design/rtl/`](design/rtl/).
 |-----------------------------------|----------------|
 | ![sha256 core](images/sha256_核心_贴边界_1660um.png) | ![layers](images/layout_layers.png) |
 
-### Core (SHA-256) zoom-in
+### Power-ring corner (lower-left)
 
-| 1600 µm | 600 µm | 24 µm | 6 µm |
-|---------|--------|-------|------|
-| ![1600](images/03_核心电路_全貌.png) | ![600](images/03_核心电路_600um.png) | ![24](images/03_核心电路_24um.png) | ![6](images/03_核心电路_6um.png) |
+The lower-left corner of the chip shows the VDD/VSS power ring turning 90°, together with the decap/tap/fill filler cells and the SHA-256 core edge. Two renders contrast the layer stacks:
+
+| Full 11 layers | 8 layers (metal-focused) |
+|----------------|--------------------------|
+| ![corner 11层](images/OPT_corner_左下角_220um_full11.png) | ![corner 8层](images/OPT_corner_左下角_220um.png) |
+
+- **Left (full 11 layers)** — all physical layers (diff/poly/li/met1~met5/tap/via) rendered.
+- **Right (8 layers)** — metal/diff-focused view (diff/poly/li/met1~met5), emphasizing wiring structure.
 
 ### Standard cells
 
