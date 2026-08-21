@@ -198,6 +198,25 @@ Full RTL is under [`design/rtl/`](design/rtl/).
 |-----------------------------------|----------------|
 | ![sha256 core](images/sha256_核心_贴边界_1660um.png) | ![layers](images/layout_layers.png) |
 
+### Layer build-up (6-step accumulation)
+
+From the substrate upward, adding 2 layers at each step shows how the chip is built:
+
+| 2 layers | 4 layers | 6 layers |
+|----------|----------|----------|
+| ![l2](images/wrapper_layer_02.png) | ![l4](images/wrapper_layer_04.png) | ![l6](images/wrapper_layer_06.png) |
+
+| 8 layers | 10 layers | 11 layers (full) |
+|----------|-----------|-------------------|
+| ![l8](images/wrapper_layer_08.png) | ![l10](images/wrapper_layer_10.png) | ![l11](images/wrapper_layer_11.png) |
+
+- **2 layers** `diff+tap` — active areas & well taps (substrate level, no wires yet)
+- **4 layers** `+poly+li` — transistor gates (red) & local interconnect (green) emerge
+- **6 layers** `+met1+met2` — lower metal wiring begins, logic forms
+- **8 layers** `+met3+met4` — mid/upper metal dense, routing completes
+- **10 layers** `+met5+via1` — top metal & vias, power/long-range ready
+- **11 layers (full)** — all layers stacked = the final delivered layout
+
 ### Power-ring corner (lower-left)
 
 The lower-left corner of the chip shows the VDD/VSS power ring turning 90°, together with the decap/tap/fill filler cells and the SHA-256 core edge. Two renders contrast the layer stacks:
