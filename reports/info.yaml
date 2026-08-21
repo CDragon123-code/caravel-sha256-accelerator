@@ -1,0 +1,19 @@
+---
+project:
+  description: "SHA-256 accelerator hardened in Caravel user area (user_proj_example) integrated in user_project_wrapper. Full OpenLane flow with Magic DRC 15 tool-specific violations qualified, Netgen LVS clean, STA hold/setup met across 3 RC corners x 3 PVT corners."
+  foundry: "SkyWater"
+  git_url: ""
+  git_branch: ""
+  owner_name: "CDragon"
+  owner_email: ""
+  organization: ""
+  process: "SKY130"
+  project_name: "caravel_sha256_soc"
+  project_id: "00000000-0000-0000-0000-000000000000"
+  shuttle:
+    shuttle_name: "MPW-8"
+    shuttle_id: "MPW-8c"
+  tags: ["sha256", "accelerator", "caravel", "openlane"]
+  category: "Digital"
+  top_module: "user_project_wrapper"
+  user_module: "user_proj_example"

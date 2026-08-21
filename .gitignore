@@ -1,0 +1,24 @@
+# 大文件（原始 GDS/网表不直接入库，用 .gz 压缩版）
+gds/*.gds
+gl/*.v
+*.gds
+!*.gds.gz
+
+# 临时文件
+*.tmp
+*.log
+*.rpt
+__pycache__/
+*.pyc
+.DS_Store
+
+# OpenLane 运行产物
+runs/
+design/runs/
+*.odb
+*.lef
+*.def
+*.sdc
+
+# 报告原始文件（大）
+reports/signoff/*.log
