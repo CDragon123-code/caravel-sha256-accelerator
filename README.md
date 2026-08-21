@@ -182,11 +182,11 @@ Full RTL is under [`design/rtl/`](design/rtl/).
 
 ## Layout Previews
 
-### Full chip & layered build-up
+### SHA-256 core & layered build-up
 
-| Full chip (real boundary) | Layer build-up (11 layers) |
-|---------------------------|----------------------------|
-| ![full chip](images/01_芯片全貌.png) | ![layers](images/02_分层_第11层.png) |
+| SHA-256 core (lower-left corner) | Layer build-up |
+|-----------------------------------|----------------|
+| ![sha256 core](images/sha256_核心_贴边界_1660um.png) | ![layers](images/layout_layers.png) |
 
 ### Core (SHA-256) zoom-in
 
