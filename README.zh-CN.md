@@ -55,8 +55,8 @@ sequenceDiagram
 | 时钟频率 | 40 MHz (25 ns 周期) |
 | 设计核 | `user_proj_example` ≈ 1.6 × 1.6 mm |
 | 整芯片 | Caravel wrapper（真实内容 ≈ 3 × 3.5 mm）|
-| 标准单元 | 85,496 实例（D 触发器 1,575 · mux 1,007 · …）|
-| 填充单元 | decap 44 万 + tap 22 万 + fill 22 万 |
+| 标准单元 | 8,145 逻辑实例（D 触发器 1,575 · mux2 1,007 · …）|
+| 填充单元 | decap 72.5 万 + tap 23.2 万 + fill 23.6 万（总实例 ≈ 120 万）|
 | DRC 违规 | 0（m1 width / macro）+ Magic DRC 15 条（工具口径）|
 | LVS 结果 | Circuits match uniquely（`Total errors = 0`）|
 | 天线 | 12 条豁免，worst 4.97×（< golden 11.64×）|
