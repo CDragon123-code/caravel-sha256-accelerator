@@ -121,6 +121,8 @@ flowchart LR
 
 The 25 ns period gives comfortable hold margin across all corners; the dominant logic path is the single-cycle compression-round datapath (`add5` → `Σ0/Σ1` → working-variable register), which is why the design settles at 40 MHz.
 
+> **Hold-signoff terminology.** The `-0.03~-0.05 ns` figure above is the **internal reg-reg hold** (inter-register, near-zero) — the metric that matters for the SHA-256 core. The *overall* worst hold (`-0.44~-0.48 ns`, 546 violated paths) is dominated **96% by input-port endpoints** (`wbs_dat_i` / `la_data_in` / `wbs_ack` style Wishbone/LA ports), which fall under the Caravel-specified `set_input_delay` / `set_output_delay` constraint domain rather than core logic. See `docs/04-签核报告.md` for the full breakdown.
+
 Unused Caravel ports (GPIO / logic analyzer / IRQ) are tied off. See [README.zh-CN.md](./README.zh-CN.md) and `docs/02-设计架构.md` for the full port signature and register map.
 
 ---

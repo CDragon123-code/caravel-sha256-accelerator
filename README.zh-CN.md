@@ -112,6 +112,8 @@ flowchart LR
 
 25 ns 周期在全 corner 下留出充裕的 hold 余量；主导逻辑路径是单周期压缩轮数据通路（`add5` → `Σ0/Σ1` → 工作变量寄存器），因此设计收敛在 40 MHz。
 
+> **Hold 签核术语说明。** 上表中的 `-0.03~-0.05 ns` 是 **internal reg-reg hold**（片内寄存器 hold，近零）—— 这是 SHA-256 核心真正关心的指标。*整体* worst hold（`-0.44~-0.48 ns`，546 条违例）中 **96% 为 input-port 终点**（`wbs_dat_i` / `la_data_in` / `wbs_ack` 等 Wishbone/LA 端口），属于 Caravel 指定的 `set_input_delay` / `set_output_delay` 约束范畴，而非核心逻辑。完整分类见 `docs/04-签核报告.md`。
+
 未使用的 Caravel 端口（GPIO / 逻辑分析仪 / IRQ）已 tie-off。完整端口签名与寄存器映射见 `docs/02-设计架构.md`。
 
 ---
