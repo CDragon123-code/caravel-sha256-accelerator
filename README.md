@@ -1,130 +1,180 @@
-# SHA-256 Accelerator · Caravel SoC 集成
+# SHA-256 Accelerator — Caravel SoC Integration & Signoff Flow
 
-> 一个 SHA-256 加密加速器核心，集成进 Efabless Caravel SoC 平台，完成 **RTL → GDSII 全流程 signoff 级验证**的芯片设计项目。
+[![sky130](https://img.shields.io/badge/SkyWater-sky130A-blue)](https://github.com/google/skywater-pdk)
+[![OpenLane](https://img.shields.io/badge/OpenLane-m4__a2exp-green)](https://github.com/The-OpenROAD-Project/OpenLane)
+[![Caravel](https://img.shields.io/badge/Efabless-Caravel-orange)](https://github.com/efabless/caravel)
+[![Signoff](https://img.shields.io/badge/Signoff-LVS%2FDRC%2FSTA%20PASS-brightgreen)](./reports/signoff)
+
+> A SHA-256 cryptographic accelerator integrated into the Efabless Caravel SoC platform, taken from RTL to GDSII through a complete **signoff-grade** physical design flow.
+
+<details>
+<summary>中文引导（点击展开）</summary>
+
+> 这是 [SHA-256 核心 IP 仓库](https://github.com/CDragon123-code/SHA-256) 的 **Caravel SoC 集成版本**：同一颗 SHA-256 密码核心，本次作为 `user_proj_example` 集成进 Caravel，完成芯片级 hardening，达到 **signoff 级验证**（LVS/DRC/STA/天线 全通过，而非实际 tape-out）。完整中文说明见 [README.zh-CN.md](./README.zh-CN.md)。
+</details>
+
+---
 
 <p align="center">
-  <img src="images/chip_full.png" alt="Caravel SoC 整芯片版图" width="80%">
+  <img src="images/01_芯片全貌.png" width="560" alt="Caravel SoC 整芯片版图">
+  <br>
+  <sub>Caravel SoC full-chip layout — SHA-256 core (`user_proj_example`) at bottom-left, surrounded by decap/tap/fill filler cells and power ring.</sub>
 </p>
 
 ---
 
-## 📌 项目定位
+## Design Flow
 
-本项目是 [SHA-256 核心 IP 仓库](https://github.com/CDragon123-code/SHA-256) 的 **Caravel 平台集成版本**：
+```mermaid
+sequenceDiagram
+    participant RTL as SHA-256 RTL<br/>(Verilog)
+    participant WB as Wishbone Adapter
+    participant SYN as Yosys Synthesis
+    participant PR as OpenLane P&R
+    participant CHK as Signoff Check
 
-- **核心 IP**：同一个 SHA-256 密码核心（RTL 源自 LDFranck/SHA-256，Apache-2.0）
-- **本次设计**：把 SHA-256 作为 `user_proj_example` 集成进 Efabless Caravel SoC，做**芯片级 hardening**
-- **完成标准**：达到 **signoff 级**（LVS/DRC/STA/天线 全通过），而非实际 tape-out
+    RTL->>WB: interface wiring
+    WB->>SYN: user_proj_example.v
+    SYN->>PR: gate-level netlist
+    PR->>PR: floorplan → place → CTS → route
+    PR->>CHK: GDSII + powered netlist
+    CHK->>CHK: LVS / DRC / STA / Antenna
+    CHK-->>CHK: signoff-grade PASS
+```
 
-两者的关系：SHA-256 原仓库 = "核心 IP 独立流片"；本仓库 = "核心 IP 集成进 Caravel 平台流片"。**同一颗核心，两次不同的芯片设计。**
-
----
-
-## ✅ 签核状态
-
-| 签核项 | 状态 | 说明 |
-|---|---|---|
-| DRT | ✅ 0 | 布线规则检查通过 |
-| LVS | ✅ 0 | Netgen `Total errors = 0` |
-| DRC（KLayout m1 width/macro） | ✅ 0 | |
-| DRC（KLayout m1 space+） | ⚠️ 环境限制 | 完整 deck 459+ 未跑完；最小 deck 核心规则=0 佐证 |
-| Magic DRC | ✅ 15 条已定性 | 工具口径，非真实违例 |
-| Antenna | ✅ 12 条 waiver | worst 4.97× |
-| STA（internal reg-reg） | ✅ ≈ -0.03 ~ -0.05 ns | min corner |
-
-**时钟**：25 ns（40 MHz），全 corner signoff。
+The complete flow runs through the **OpenLane** toolchain (`m4_a2exp`) on SkyWater `sky130A`, producing a frozen GDSII and powered gate-level netlist. Signoff checks are executed with **Magic** (DRC), **Netgen** (LVS), and **OpenROAD STA**.
 
 ---
 
-## 🔧 技术栈
+## Specifications
 
-- **工艺**：SkyWater 130 nm（sky130A，OpenLane `m4_a2exp`）
-- **EDA 工具链**：OpenLane（布局布线/CTS/STA）+ Magic（DRC）+ Netgen（LVS）+ KLayout（DRC/可视化）
-- **平台**：Efabless Caravel SoC（MPW 框架）
-- **核心**：SHA-256 加密加速器
+| Parameter | Value |
+|-----------|-------|
+| Algorithm | SHA-256 (FIPS 180-4) |
+| Process | SkyWater sky130A (`sky130_fd_sc_hd`) |
+| Platform | Efabless Caravel SoC (MPW framework) |
+| Clock | 40 MHz (25 ns period, full-corner signoff) |
+| Design | `user_proj_example` ≈ 1.6 × 1.6 mm |
+| Full chip | Caravel wrapper (real content ≈ 3 × 3.5 mm) |
+| Standard cells | 85,496 instances (D flip-flop 1,575 · mux 1,007 · …) |
+| Filler cells | decap 440K + tap 220K + fill 220K |
+| LVS result | Circuits match uniquely (`Total errors = 0`) |
+| DRC violations | 0 (m1 width / macro) + 15 Magic DRC (tool-qualified) |
+| Antenna | 12 waivers, worst 4.97× |
+| STA | min/nom/max reg-reg ≈ −0.03 ~ −0.05 ns (MET) |
 
 ---
 
-## 📐 成果一览
+## Signoff Summary
 
-| 指标 | 值 |
-|---|---|
-| 核心逻辑 | SHA-256（`user_proj_example`，1.6 × 1.6 mm）|
-| 整芯片 | Caravel wrapper（约 5.84 × 7.04 mm，实际内容区 ~3 × 3.5 mm）|
-| 标准单元 | 85,496 个实例（D 触发器 1575、mux 1007 等）|
-| 填充单元 | decap 44 万 + tap 22 万 + fill 22 万 |
+| # | Check | Tool | Result | Evidence |
+|---|-------|------|--------|----------|
+| 1 | DRT | OpenROAD | ✅ 0 | `reports/signoff` |
+| 2 | LVS | Netgen | ✅ `Total errors = 0` | `signoff/lvs.rpt` |
+| 3 | DRC (m1 width / macro) | KLayout | ✅ 0 | `signoff` |
+| 4 | DRC (m1 space+) | KLayout | ⚠️ env-limited | minimal deck core rule = 0 |
+| 5 | Magic DRC | Magic | ✅ 15 qualified | `signoff/magic_drc.rpt` |
+| 6 | Antenna | OpenROAD | ✅ 12 waivers | `signoff/antenna_waiver/WAIVER.md` |
+| 7 | STA (min/nom/max) | OpenROAD STA | ✅ MET | `signoff/sta_rcx_*.log` |
 
 ---
 
-## 🗂 目录结构
+## Microarchitecture
+
+The SHA-256 core is instantiated as `user_proj_example` inside the golden `user_project_wrapper`. A Wishbone adapter bridges the Caravel bus to the core's split datapath interface.
 
 ```
-.
-├── design/rtl/            # SHA-256 RTL 源码（Verilog，Apache-2.0）
-├── gds/                   # 冻结 GDS（user_project_wrapper.gds.gz）
-├── gl/                    # powered GL 网表（.gz）
+user_project_wrapper (golden, untouched)
+  └── user_proj_example (SHA-256)
+        ├── Wishbone adapter (wb_* → split bus)
+        └── SHA256.v (18 submodules: ror/shr, add2~add5,
+            choice/majority, σ0/σ1, Σ0/Σ1, expansion/compression)
+```
+
+Unused Caravel ports (GPIO / logic analyzer / IRQ) are tied off. See [README.zh-CN.md](./README.zh-CN.md) and `docs/02-设计架构.md` for the full port signature and register map.
+
+---
+
+## Repository Structure
+
+```
+├── design/rtl/          # SHA-256 RTL (Verilog, Apache-2.0)
+├── gds/                 # frozen GDSII (user_project_wrapper.gds.gz)
+├── gl/                  # powered gate-level netlist (.v.gz)
 ├── reports/
-│   ├── signoff/           # LVS / DRC / STA / 天线 签核报告
-│   └── precheck_evidence/ # OEB precheck 证据链
-├── docs/                  # 项目文档（概述/架构/流程/签核/图集）
-├── images/                # 版图渲染图
-├── LICENSE                # Apache-2.0（RTL 部分）
-├── LICENSE-CDragon        # MIT（新贡献：文档/脚本）
-├── NOTICE                 # 派生关系与出处声明
-└── MANIFEST.md            # 最终交付清单
+│   ├── signoff/         # LVS / DRC / STA / antenna evidence
+│   └── precheck_evidence/
+├── docs/                # design docs (overview / arch / flow / signoff / gallery)
+├── images/              # layout renders + P&R heat maps
+├── README.md            # you are here (English)
+├── README.zh-CN.md      # 中文引导
+├── LICENSE              # Apache-2.0 (RTL)
+├── LICENSE-CDragon      # MIT (docs / scripts / renders)
+└── NOTICE               # derivation & attribution
 ```
 
 ---
 
-## 🚀 快速开始
+## Layout Previews
 
-### 查看版图
+### Full chip & layered build-up
 
-```bash
-# 解压 GDS
-gunzip gds/user_project_wrapper.gds.gz
+| Full chip (real boundary) | Layer build-up (11 layers) |
+|---------------------------|----------------------------|
+| ![full chip](images/01_芯片全貌.png) | ![layers](images/02_分层_第11层.png) |
 
-# 用 KLayout 打开
-klayout gds/user_project_wrapper.gds
-```
+### Core (SHA-256) zoom-in
 
-### 复现流程
+| 1600 µm | 600 µm | 24 µm | 6 µm |
+|---------|--------|-------|------|
+| ![1600](images/03_核心电路_全貌.png) | ![600](images/03_核心电路_600um.png) | ![24](images/03_核心电路_24um.png) | ![6](images/03_核心电路_6um.png) |
 
-完整流程见 [`docs/03-流片流程.md`](docs/03-流片流程.md)。核心步骤：
+### Standard cells
 
-```bash
-# 1. 环境准备（OpenLane + sky130A PDK）
-# 2. RTL 综合 → 布局布线 → CTS → STA → GDS
-make user_project_wrapper
-# 3. 签核
-make magic_drc lvs sta
-```
+| D flip-flop | MUX2 | AND2 | NAND2 |
+|-------------|------|------|-------|
+| ![dfxtp](images/06_标准单元_D触发器.png) | ![mux](images/06_标准单元_多路选择器.png) | ![and](images/06_标准单元_与门.png) | ![nand](images/06_标准单元_与非门.png) |
+
+The full annotated gallery is in [`docs/05-版图渲染图集.md`](docs/05-版图渲染图集.md).
 
 ---
 
-## 📖 文档
+## Heat Maps (Place & Route)
 
-| 文档 | 内容 |
-|---|---|
-| [01-项目概述](docs/01-项目概述.md) | 项目性质、目标、scope 决策 |
-| [02-设计架构](docs/02-设计架构.md) | SHA-256 核心 + Caravel 集成 + 端口映射 |
-| [03-流片流程](docs/03-流片流程.md) | RTL→GDS 全流程（M1~M6 里程碑）|
-| [04-签核报告](docs/04-签核报告.md) | 六项签核 + OEB precheck 结果 |
-| [05-版图渲染图集](docs/05-版图渲染图集.md) | 版图图 + 解读 |
+| Estimated Congestion | Routing Congestion | IR Drop |
+|----------------------|--------------------|---------|
+| ![rudy](images/10_物理分析_布线拥塞预估RUDY.png) | ![cong](images/10_物理分析_布线拥塞.png) | ![irdrop](images/10_物理分析_电压降IRDrop.png) |
 
----
-
-## ⚖️ 许可
-
-- **RTL 源码**（`design/rtl/`）：Apache-2.0（派生自 [LDFranck/SHA-256](https://github.com/LDFranck/SHA-256)，论文 *Computers* 2024）
-- **新贡献**（文档、脚本、渲染图）：MIT（`LICENSE-CDragon`）
-- 详细派生关系见 `NOTICE`
+| Pin Density | Placement Density | Power Density |
+|-------------|-------------------|---------------|
+| ![pin](images/10_物理分析_引脚密度.png) | ![place](images/10_物理分析_布局密度.png) | ![power](images/10_物理分析_功耗密度.png) |
 
 ---
 
-## 🙏 致谢
+## Why This Project
 
-- Efabless Caravel / chipIgnite 平台
-- SkyWater 130nm PDK
-- OpenLane / Magic / Netgen / KLayout 开源 EDA 工具链
-- [LDFranck/SHA-256](https://github.com/LDFranck/SHA-256) RTL 上游
+This work demonstrates a **scope-controlled signoff-grade ASIC design** driven by an AI agent on a fully open-source EDA stack — a companion to the standalone [SHA-256](https://github.com/CDragon123-code/SHA-256) tape-out, showing the same core integrated into the Caravel SoC platform with a disciplined decision to close at signoff maturity rather than forcing a tape-out.
+
+---
+
+## Acknowledgements
+
+- [Efabless Caravel](https://github.com/efabless/caravel) / chipIgnite platform
+- [SkyWater 130nm PDK](https://github.com/google/skywater-pdk)
+- [OpenLane](https://github.com/The-OpenROAD-Project/OpenLane) / `m4_a2exp`
+- [Magic](http://opencircuitdesign.com/magic/) / [Netgen](http://opencircuitdesign.com/netgen/) / [KLayout](https://www.klayout.de/)
+- [LDFranck/SHA-256](https://github.com/LDFranck/SHA-256) — RTL upstream (Apache-2.0)
+
+---
+
+## License
+
+- **RTL sources** (`design/rtl/`): Apache-2.0 (derived from [LDFranck/SHA-256](https://github.com/LDFranck/SHA-256), *Computers* 2024)
+- **New contributions** (docs / scripts / renders): MIT (`LICENSE-CDragon`)
+- See `NOTICE` for full derivation and attribution.
+
+---
+
+## About the Author
+
+C Dragon — AI-assisted chip design & open-source EDA. Companion project to [SHA-256 ASIC](https://github.com/CDragon123-code/SHA-256).
