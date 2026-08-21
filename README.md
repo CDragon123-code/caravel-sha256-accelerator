@@ -91,7 +91,72 @@ user_project_wrapper (golden, untouched)
             choice/majority, σ0/σ1, Σ0/Σ1, expansion/compression)
 ```
 
+### Dataflow
+
+```mermaid
+flowchart LR
+    A[Wishbone<br/>wb_stb/wb_cyc] --> B[adapter<br/>soc/rd pulse]
+    B --> C[SHA-256 core<br/>SHA256.v]
+    C --> D[compression<br/>8×32-bit round]
+    D --> E[expansion<br/>W[0..63] schedule]
+    E --> F[eoc → hash ready]
+    F --> G[wbs_ack_o +<br/>wbs_dat_o]
+```
+
+### Critical Path (why 40 MHz)
+
+| Corner | Internal reg-reg slack | Verdict |
+|--------|------------------------|---------|
+| min | −0.05 ns | MET |
+| nom | −0.03 ns | MET |
+| max | −0.05 ns | MET |
+
+The 25 ns period gives comfortable hold margin across all corners; the dominant logic path is the single-cycle compression-round datapath (`add5` → `Σ0/Σ1` → working-variable register), which is why the design settles at 40 MHz.
+
 Unused Caravel ports (GPIO / logic analyzer / IRQ) are tied off. See [README.zh-CN.md](./README.zh-CN.md) and `docs/02-设计架构.md` for the full port signature and register map.
+
+---
+
+## Key Logic & Analysis
+
+### SHA-256 compression function
+
+The heart of the design is the per-round compression, combining the Ch/Maj functions and the σ/Σ rotations (`compression.v`):
+
+```verilog
+// compression.v — single SHA-256 round (excerpt)
+assign temp2 = usigma0(A) + majority(A, B, C);        // Σ0(A) + Maj(A,B,C)
+assign temp1 = usigma1(E) + choice(E, F, G) + K + W  // Σ1(E) + Ch(E,F,G) + K + W
+                   + varH;
+assign varH = varG;
+assign varG = varF;
+assign varF = varE;
+assign varE = varD + temp1;
+assign varD = varC;
+assign varC = varB;
+assign varB = varA;
+assign varA = temp1 + temp2;
+```
+
+Each of the 64 rounds updates the eight 32-bit working variables (`A`…`H`); `expansion.v` generates the message schedule `W[0..63]`, and `constants.v` supplies the round constants `K[0..63]`.
+
+### Split-bus interface (Yosys flatten optimization)
+
+The top-level `SHA256.v` deliberately splits the original bidirectional `data` bus into `data_in` / `data_out` / `data_oe`, which keeps the design Yosys-friendly for OpenLane synthesis and avoids tri-state inference:
+
+```verilog
+// SHA256.v — top-level interface (excerpt)
+module SHA256(data_in, data_out, data_oe, eoc, clk, rst, soc, rd);
+  input        clk, rst, soc, rd;
+  input  [31:0] data_in;    // message input
+  output [31:0] data_out;   // hash output
+  output        data_oe;    // output enable (1 = drive data_out)
+  output        eoc;        // end-of-calculation
+  ...
+endmodule
+```
+
+Full RTL is under [`design/rtl/`](design/rtl/).
 
 ---
 
@@ -177,4 +242,12 @@ This work demonstrates a **scope-controlled signoff-grade ASIC design** driven b
 
 ## About the Author
 
-C Dragon — AI-assisted chip design & open-source EDA. Companion project to [SHA-256 ASIC](https://github.com/CDragon123-code/SHA-256).
+<p align="center">
+<img src="qrcode.jpg" width="180"/>
+</p>
+
+🐉 **AICDragon** — AI Tools & Real-World Practice
+
+Open-source AI agent automation · local LLM · hands-on guides
+
+Weekly deep-dives on AI in action. Find me as **AICDragon** across all platforms.

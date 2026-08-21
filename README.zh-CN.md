@@ -90,7 +90,72 @@ user_project_wrapper (golden, 不改动)
             choice/majority, σ0/σ1, Σ0/Σ1, expansion/compression)
 ```
 
+### 数据流
+
+```mermaid
+flowchart LR
+    A[Wishbone<br/>wb_stb/wb_cyc] --> B[适配器<br/>soc/rd 脉冲]
+    B --> C[SHA-256 核<br/>SHA256.v]
+    C --> D[压缩函数<br/>8×32-bit 轮]
+    D --> E[消息扩展<br/>W[0..63] 调度]
+    E --> F[eoc → 哈希就绪]
+    F --> G[wbs_ack_o +<br/>wbs_dat_o]
+```
+
+### 关键路径（为什么是 40 MHz）
+
+| Corner | 内部 reg-reg slack | 判定 |
+|--------|-------------------|------|
+| min | −0.05 ns | MET |
+| nom | −0.03 ns | MET |
+| max | −0.05 ns | MET |
+
+25 ns 周期在全 corner 下留出充裕的 hold 余量；主导逻辑路径是单周期压缩轮数据通路（`add5` → `Σ0/Σ1` → 工作变量寄存器），因此设计收敛在 40 MHz。
+
 未使用的 Caravel 端口（GPIO / 逻辑分析仪 / IRQ）已 tie-off。完整端口签名与寄存器映射见 `docs/02-设计架构.md`。
+
+---
+
+## 关键代码与分析
+
+### SHA-256 压缩函数
+
+设计的核心是每轮压缩，组合 Ch/Maj 函数与 σ/Σ 旋转（`compression.v`）：
+
+```verilog
+// compression.v — 单轮 SHA-256（节选）
+assign temp2 = usigma0(A) + majority(A, B, C);        // Σ0(A) + Maj(A,B,C)
+assign temp1 = usigma1(E) + choice(E, F, G) + K + W  // Σ1(E) + Ch(E,F,G) + K + W
+                   + varH;
+assign varH = varG;
+assign varG = varF;
+assign varF = varE;
+assign varE = varD + temp1;
+assign varD = varC;
+assign varC = varB;
+assign varB = varA;
+assign varA = temp1 + temp2;
+```
+
+64 轮中每一轮更新八个 32 位工作变量（`A`…`H`）；`expansion.v` 生成消息调度 `W[0..63]`，`constants.v` 提供轮常量 `K[0..63]`。
+
+### 拆分总线接口（Yosys flatten 优化）
+
+顶层 `SHA256.v` 刻意把原双向 `data` 总线拆为 `data_in` / `data_out` / `data_oe`，使设计对 OpenLane 综合更友好、避免三态推断：
+
+```verilog
+// SHA256.v — 顶层接口（节选）
+module SHA256(data_in, data_out, data_oe, eoc, clk, rst, soc, rd);
+  input        clk, rst, soc, rd;
+  input  [31:0] data_in;    // 消息输入
+  output [31:0] data_out;   // 哈希输出
+  output        data_oe;    // 输出使能（1 = 驱动 data_out）
+  output        eoc;        // 计算结束
+  ...
+endmodule
+```
+
+完整 RTL 见 [`design/rtl/`](design/rtl/)。
 
 ---
 
@@ -176,4 +241,12 @@ user_project_wrapper (golden, 不改动)
 
 ## 关于作者
 
-C Dragon — AI 辅助芯片设计与开源 EDA。关联项目 [SHA-256 ASIC](https://github.com/CDragon123-code/SHA-256)。
+<p align="center">
+<img src="qrcode.jpg" width="180"/>
+</p>
+
+🐉 **AICDragon** — AI Tools & Real-World Practice
+
+开源 AI agent 自动化 · 本地大模型 · 实战指南
+
+每周 AI 实战深度解读，各平台同名 **AICDragon**。
