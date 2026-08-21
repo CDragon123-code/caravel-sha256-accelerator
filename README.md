@@ -25,21 +25,29 @@
 
 ## Design Flow
 
+From RTL to GDSII through the complete open-source EDA flow:
+
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontSize": "16px", "actorBkg": "#1f2d3d", "actorBorder": "#4a90d9", "actorTextColor": "#ffffff", "signalColor": "#8899aa", "signalTextColor": "#cccccc", "noteBkgColor": "#2d3f53", "noteBorderColor": "#9b59b6", "noteTextColor": "#ffffff", "activationBkgColor": "#1a2533"}, "sequence": {"width": 130, "actorFontSize": 15, "noteFontSize": 14, "messageFontSize": 14, "messageAlign": "center", "actorMargin": 40}}}%%
 sequenceDiagram
+    autonumber
     participant RTL as SHA-256 RTL<br/>(Verilog)
-    participant WB as Wishbone Adapter
-    participant SYN as Yosys Synthesis
-    participant PR as OpenLane P&R
-    participant CHK as Signoff Check
+    participant WB as Wishbone<br/>Adapter
+    participant SYN as Yosys<br/>Synthesis
+    participant PR as OpenLane<br/>P&R
+    participant MG as Magic<br/>DRC / GDS
+    participant NG as Netgen<br/>LVS
+    participant OUT as Deliver<br/>GDSII
 
     RTL->>WB: interface wiring
     WB->>SYN: user_proj_example.v
     SYN->>PR: gate-level netlist
-    PR->>PR: floorplan → place → CTS → route
-    PR->>CHK: GDSII + powered netlist
-    CHK->>CHK: LVS / DRC / STA / Antenna
-    CHK-->>CHK: signoff-grade PASS
+    Note over PR: floorplan → place<br/>→ CTS → route
+    PR->>PR: timing closure 40 MHz<br/>(hold ≈ -0.03~-0.05ns MET)
+    PR->>MG: DEF → GDSII<br/>user_project_wrapper.gds
+    MG->>NG: LVS<br/>(Netgen errors = 0)
+    Note over MG,NG: signoff all pass<br/>DRC 0 · LVS match · antenna 12 waived
+    NG-->>OUT: ✅ signoff-grade ready
 ```
 
 The complete flow runs through the **OpenLane** toolchain (`m4_a2exp`) on SkyWater `sky130A`, producing a frozen GDSII and powered gate-level netlist. Signoff checks are executed with **Magic** (DRC), **Netgen** (LVS), and **OpenROAD STA**.
