@@ -66,9 +66,9 @@ The complete flow runs through the **OpenLane** toolchain (`m4_a2exp`) on SkyWat
 | Full chip | Caravel wrapper (real content ≈ 3 × 3.5 mm) |
 | Standard cells | 85,496 instances (D flip-flop 1,575 · mux 1,007 · …) |
 | Filler cells | decap 440K + tap 220K + fill 220K |
-| LVS result | Circuits match uniquely (`Total errors = 0`) |
 | DRC violations | 0 (m1 width / macro) + 15 Magic DRC (tool-qualified) |
-| Antenna | 12 waivers, worst 4.97× |
+| LVS result | Circuits match uniquely (`Total errors = 0`) |
+| Antenna | 12 waivers, worst 4.97× (< golden 11.64×) |
 | STA | min/nom/max reg-reg ≈ −0.03 ~ −0.05 ns (MET) |
 
 ---
