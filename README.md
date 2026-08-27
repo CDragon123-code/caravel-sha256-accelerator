@@ -106,7 +106,7 @@ flowchart LR
     A[Wishbone<br/>wb_stb/wb_cyc] --> B[adapter<br/>soc/rd pulse]
     B --> C[SHA-256 core<br/>SHA256.v]
     C --> D[compression<br/>8×32-bit round]
-    D --> E[expansion<br/>W[0..63] schedule]
+    D --> E[expansion<br/>W 0..63 schedule]
     E --> F[eoc → hash ready]
     F --> G[wbs_ack_o +<br/>wbs_dat_o]
 ```

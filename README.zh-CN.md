@@ -97,7 +97,7 @@ flowchart LR
     A[Wishbone<br/>wb_stb/wb_cyc] --> B[适配器<br/>soc/rd 脉冲]
     B --> C[SHA-256 核<br/>SHA256.v]
     C --> D[压缩函数<br/>8×32-bit 轮]
-    D --> E[消息扩展<br/>W[0..63] 调度]
+    D --> E[消息扩展<br/>W 0..63 调度]
     E --> F[eoc → 哈希就绪]
     F --> G[wbs_ack_o +<br/>wbs_dat_o]
 ```
